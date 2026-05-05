@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a237e">
+    <meta name="description" content="USMLE Step 1 UWorld Progress Tracker">
+    <title>USMLE Progress Tracker</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --surface: #ffffff;
+            --surface-alt: #f8f9fb;
+            --primary: #1a237e;
+            --primary-light: #3949ab;
+            --accent: #ff6f00;
+            --accent-light: #ffa040;
+            --gold: #c79100;
+            --gold-light: #fff8e1;
+            --text: #1a1a2e;
+            --text-secondary: #5a5a7a;
+            --border: #e0e4ea;
+            --danger: #d32f2f;
+            --success: #2e7d32;
+            --info: #0277bd;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.06);
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .header {
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-left { display:flex; align-items:center; gap:14px; }
+        .logo-icon {
+            width:42px; height:42px; background:var(--accent); border-radius:var(--radius-sm);
+            display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800;
+            letter-spacing:-1px; color:#fff; flex-shrink:0;
+        }
+        .header-title { font-size:1.25rem; font-weight:700; letter-spacing:-0.3px; white-space:nowrap; }
+        .header-subtitle { font-size:0.7rem; opacity:0.8; letter-spacing:1px; text-transform:uppercase; }
+        .datetime-display { text-align:right; font-size:0.85rem; opacity:0.9; line-height:1.4; }
+        .datetime-display .time { font-size:1.3rem; font-weight:700; letter-spacing:1px; }
+        .datetime-display .date { font-size:0.75rem; opacity:0.75; }
+        .app-container { display:flex; height:calc(100vh - 80px); overflow:hidden; }
+        .sidebar {
+            width:380px; min-width:380px; background:var(--surface); border-right:1px solid var(--border);
+            display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow-sm); z-index:50;
+        }
+        .sidebar-header {
+            padding:14px 16px; border-bottom:1px solid var(--border);
+            background:var(--surface-alt); flex-shrink:0;
+        }
+        .sidebar-header h3 { font-size:0.9rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--text-secondary); margin-bottom:10px; }
+        .search-input {
+            width:100%; padding:10px 14px; border:2px solid var(--border); border-radius:25px;
+            font-size:0.88rem; font-family:var(--font); background:#fff; transition:var(--transition); outline:none;
+        }
+        .search-input:focus { border-color:var(--primary-light); box-shadow:0 0 0 3px rgba(26,35,126,0.08); }
+        .topic-list { flex:1; overflow-y:auto; padding:8px 10px; }
+        .category-group { margin-bottom:6px; }
+        .category-header {
+            display:flex; align-items:center; justify-content:space-between; padding:10px 12px;
+            cursor:pointer; border-radius:var(--radius-sm); background:var(--surface-alt);
+            font-weight:600; font-size:0.82rem; letter-spacing:0.2px; transition:var(--transition); color:var(--text);
+        }
+        .category-header:hover { background:#e8eaf6; }
+        .category-header .arrow { transition:transform 0.25s ease; font-size:0.7rem; opacity:0.5; }
+        .category-group.open .category-header .arrow { transform:rotate(90deg); }
+        .category-count { font-size:0.7rem; color:var(--text-secondary); font-weight:400; background:#e0e4ea; padding:3px 8px; border-radius:12px; margin-left:8px; }
+        .category-items { display:none; padding:4px 0 4px 8px; }
+        .category-group.open .category-items { display:block; }
+        .topic-item {
+            display:flex; align-items:center; justify-content:space-between; padding:8px 12px;
+            margin:2px 0; border-radius:6px; cursor:grab; font-size:0.8rem; transition:var(--transition);
+            border:1px solid transparent; background:#fff; color:var(--text); gap:8px;
+        }
+        .topic-item:hover { background:#e8eaf6; border-color:#c5cae9; box-shadow:var(--shadow-sm); }
+        .topic-item:active { cursor:grabbing; opacity:0.7; transform:scale(0.97); }
+        .topic-item.dragging { opacity:0.4; background:#e0e4ea; }
+        .topic-item .topic-name { flex:1; font-weight:500; font-size:0.78rem; line-height:1.3; }
+        .topic-item .topic-qcount { font-size:0.68rem; font-weight:700; color:var(--primary-light); background:#e8eaf6; padding:3px 7px; border-radius:10px; white-space:nowrap; flex-shrink:0; }
+        .topic-item .orig-qcount { font-size:0.6rem; color:var(--text-secondary); opacity:0.7; margin-left:2px; flex-shrink:0; }
+        .topic-item.completed { opacity:0.5; }
+        .topic-item.completed .topic-name { text-decoration: line-through; }
+        .topic-item .drag-handle { color:#c0c4d0; font-size:0.7rem; flex-shrink:0; cursor:grab; }
+        .topic-resource-icons { display:flex; gap:3px; margin-left:4px; flex-shrink:0; }
+        .resource-icon {
+            font-size:0.65rem; width:16px; height:16px; display:flex; align-items:center; justify-content:center;
+            border-radius:50%; cursor:pointer; opacity:0.35; transition:var(--transition); background:#e0e4ea;
+        }
+        .resource-icon.active { opacity:1; background:var(--accent-light); color:#fff; }
+        .resource-icon.notes-icon { font-size:0.75rem; }
+        .main-content { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+        .main-scroll { flex:1; overflow-y:auto; padding:20px 24px; display:flex; flex-direction:column; gap:20px; }
+        .progress-section {
+            background:var(--surface); border-radius:var(--radius-lg); padding:20px 24px;
+            box-shadow:var(--shadow); display:flex; flex-wrap:wrap; gap:20px; align-items:center;
+        }
+        .progress-info { flex:1; min-width:200px; }
+        .progress-info h2 { font-size:1.1rem; font-weight:700; margin-bottom:4px; letter-spacing:-0.2px; }
+        .progress-info .subtitle { font-size:0.78rem; color:var(--text-secondary); margin-bottom:12px; }
+        .progress-bar-outer { width:100%; height:14px; background:#e0e4ea; border-radius:10px; overflow:hidden; }
+        .progress-bar-inner { height:100%; background:linear-gradient(90deg,#3949ab,#1a237e); border-radius:10px; transition:width 0.5s ease; }
+        .progress-bar-inner.on-track { background:linear-gradient(90deg,#2e7d32,#43a047); }
+        .progress-bar-inner.behind { background:linear-gradient(90deg,#ff8f00,#ff6f00); }
+        .progress-bar-inner.critical { background:linear-gradient(90deg,#c62828,#d32f2f); }
+        .progress-stats { display:flex; gap:20px; flex-wrap:wrap; margin-top:10px; font-size:0.8rem; }
+        .progress-stat { display:flex; flex-direction:column; align-items:center; background:var(--surface-alt); padding:10px 16px; border-radius:var(--radius-sm); min-width:80px; }
+        .progress-stat .stat-value { font-size:1.4rem; font-weight:700; color:var(--primary); }
+        .progress-stat .stat-label { font-size:0.65rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.5px; }
+        .progress-stat.accent .stat-value { color:var(--accent); }
+        .progress-stat.success .stat-value { color:var(--success); }
+        .pace-indicator { padding:8px 16px; border-radius:20px; font-size:0.75rem; font-weight:600; letter-spacing:0.3px; }
+        .pace-indicator.on-track { background:#e8f5e9; color:#2e7d32; }
+        .pace-indicator.behind { background:#fff3e0; color:#e65100; }
+        .pace-indicator.critical { background:#ffebee; color:#c62828; }
+        .countdown-timer { display:flex; align-items:center; gap:8px; background:var(--gold-light); padding:8px 16px; border-radius:25px; font-weight:700; font-size:0.85rem; color:var(--gold); }
+        .countdown-timer span { font-size:1.1rem; }
+        .calendar-section { background:var(--surface); border-radius:var(--radius-lg); padding:20px 24px; box-shadow:var(--shadow); }
+        .calendar-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+        .calendar-nav button { background:var(--surface-alt); border:1px solid var(--border); border-radius:25px; padding:8px 16px; cursor:pointer; font-size:0.85rem; font-weight:600; transition:var(--transition); font-family:var(--font); color:var(--text); }
+        .calendar-nav button:hover { background:#e8eaf6; border-color:var(--primary-light); }
+        .calendar-nav .month-label { font-size:1.2rem; font-weight:700; letter-spacing:-0.2px; }
+        .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+        .calendar-day-header { text-align:center; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-secondary); padding:8px 4px; }
+        .calendar-cell {
+            aspect-ratio:1; min-height:65px; border-radius:var(--radius-sm); border:2px dashed transparent;
+            display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer;
+            transition:var(--transition); position:relative; font-weight:600; font-size:0.85rem;
+            background:var(--surface-alt); color:var(--text); padding:4px;
+        }
+        .calendar-cell:hover { background:#e8eaf6; border-color:#c5cae9; transform:translateY(-1px); box-shadow:var(--shadow-sm); }
+        .calendar-cell.today { background:#fff; border:2px solid var(--primary); font-weight:800; box-shadow:0 0 0 6px rgba(26,35,126,0.06); }
+        .calendar-cell.has-data { background:#e8eaf6; border-color:#c5cae9; }
+        .calendar-cell.has-data.today { border-color:var(--primary); }
+        .calendar-cell .day-number { z-index:2; }
+        .calendar-cell .day-info { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:4px; }
+        .day-solved-count { font-size:0.65rem; font-weight:700; color:var(--primary); background:rgba(255,255,255,0.8); padding:1px 4px; border-radius:4px; }
+        .day-dots { display:flex; gap:1px; flex-wrap:wrap; justify-content:center; }
+        .day-dots span { width:5px; height:5px; border-radius:50%; background:var(--primary-light); display:inline-block; }
+        .calendar-cell.other-month { opacity:0.3; pointer-events:none; }
+        .calendar-cell.drop-target { border-color:var(--accent)!important; background:var(--gold-light)!important; box-shadow:0 0 0 8px rgba(255,111,0,0.1); animation:pulse-border 0.8s ease-in-out infinite; }
+        @keyframes pulse-border { 0%,100%{box-shadow:0 0 0 4px rgba(255,111,0,0.08);} 50%{box-shadow:0 0 0 12px rgba(255,111,0,0.15);} }
+        .calendar-cell.selected { background:#c5cae9; border-color:var(--primary-light); font-weight:800; }
+        .day-detail-panel { background:var(--surface); border-radius:var(--radius-lg); padding:20px 24px; box-shadow:var(--shadow); display:none; }
+        .day-detail-panel.active { display:block; animation:slideUp 0.3s ease; }
+        @keyframes slideUp { from{opacity:0;transform:translateY(15px);} to{opacity:1;transform:translateY(0);} }
+        .day-detail-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+        .day-detail-header h3 { font-size:1rem; font-weight:700; }
+        .btn-close { background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--text-secondary); padding:6px; border-radius:50%; transition:var(--transition); }
+        .btn-close:hover { background:#e0e4ea; color:var(--text); }
+        .day-topics-list { list-style:none; margin-bottom:14px; max-height:200px; overflow-y:auto; }
+        .day-topics-list li { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; margin:4px 0; background:var(--surface-alt); border-radius:6px; font-size:0.82rem; gap:8px; }
+        .day-topics-list li .remove-topic { cursor:pointer; color:var(--danger); font-size:1rem; padding:2px 6px; border-radius:50%; transition:var(--transition); background:none; border:none; font-weight:700; }
+        .day-topics-list li .remove-topic:hover { background:#ffebee; }
+        .notes-textarea { width:100%; min-height:80px; padding:12px; border:2px solid var(--border); border-radius:var(--radius-sm); font-family:var(--font); font-size:0.85rem; resize:vertical; outline:none; transition:var(--transition); background:#fff; }
+        .notes-textarea:focus { border-color:var(--primary-light); box-shadow:0 0 0 3px rgba(26,35,126,0.06); }
+        .btn-save-notes { margin-top:8px; padding:10px 20px; background:var(--primary); color:#fff; border:none; border-radius:25px; cursor:pointer; font-weight:600; font-family:var(--font); font-size:0.85rem; transition:var(--transition); }
+        .btn-save-notes:hover { background:var(--primary-light); box-shadow:var(--shadow); }
+        .empty-day-message { text-align:center; color:var(--text-secondary); font-size:0.82rem; padding:20px; border:2px dashed var(--border); border-radius:var(--radius); }
+        .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; visibility:hidden; opacity:0; transition:0.2s; }
+        .modal-overlay.active { visibility:visible; opacity:1; }
+        .modal-box { background:#fff; border-radius:var(--radius-lg); padding:24px; max-width:400px; width:90%; box-shadow:var(--shadow-lg); }
+        .modal-box h4 { margin-bottom:12px; }
+        .question-input { width:80px; padding:8px; border:2px solid var(--border); border-radius:8px; font-family:var(--font); font-size:0.9rem; text-align:center; }
+        .resource-toggle-row { display:flex; gap:12px; align-items:center; margin:6px 0; }
+        .resource-toggle-row label { display:flex; align-items:center; gap:4px; font-size:0.85rem; cursor:pointer; }
+        .toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+        .toast { padding:12px 20px; border-radius:25px; font-weight:600; font-size:0.82rem; color:#fff; box-shadow:var(--shadow-lg); animation:toastIn 0.35s ease, toastOut 0.35s ease 2.5s forwards; max-width:400px; }
+        .toast.success { background:#2e7d32; } .toast.info { background:#0277bd; } .toast.warning { background:#e65100; }
+        @keyframes toastIn { from{opacity:0;transform:translateX(60px);} to{opacity:1;transform:translateX(0);} }
+        @keyframes toastOut { from{opacity:1;transform:translateX(0);} to{opacity:0;transform:translateX(60px);} }
+        @media (max-width:900px) {
+            .app-container { flex-direction:column; }
+            .sidebar { width:100%; min-width:100%; max-height:45vh; border-right:none; border-bottom:1px solid var(--border); }
+            .main-scroll { padding:12px; gap:12px; }
+            .header { padding:10px 14px; }
+            .header-title { font-size:1rem; }
+            .calendar-cell { min-height:45px; font-size:0.7rem; }
+            .calendar-grid { gap:2px; }
+            .progress-section { padding:14px; gap:10px; }
+        }
+        ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:#c0c4d0; border-radius:10px; } ::-webkit-scrollbar-thumb:hover { background:#a0a4b0; }
+        .highlight-range { background:#fff8e1!important; border-color:#ffe082!important; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo-icon">U</div>
+            <div>
+                <div class="header-title">USMLE Progress Tracker</div>
+                <div class="header-subtitle">UWorld QBank • Step 1</div>
+            </div>
+        </div>
+        <div class="datetime-display">
+            <div class="time" id="liveTime">--:--:--</div>
+            <div class="date" id="liveDate">---</div>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>📚 UWorld Topics (3645 Qs)</h3>
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search topics...">
+                <div style="font-size:0.7rem;color:var(--text-secondary);margin-top:6px;">
+                    💡 <strong>Drag</strong> topics onto calendar days
+                </div>
+            </div>
+            <div class="topic-list" id="topicList"></div>
+        </aside>
+
+        <main class="main-content">
+            <div class="main-scroll">
+                <section class="progress-section">
+                    <div class="progress-info">
+                        <h2>📊 5-Month Progress Tracker</h2>
+                        <div class="subtitle" id="progressSubtitle">Total: 3,645 questions • Target: ~24/day</div>
+                        <div class="progress-bar-outer">
+                            <div class="progress-bar-inner" id="progressBar" style="width:0%;"></div>
+                        </div>
+                        <div class="progress-stats">
+                            <div class="progress-stat"><span class="stat-value" id="statCompleted">0</span><span class="stat-label">Qs Done</span></div>
+                            <div class="progress-stat accent"><span class="stat-value" id="statRemaining">3645</span><span class="stat-label">Remaining</span></div>
+                            <div class="progress-stat"><span class="stat-value" id="statPercent">0%</span><span class="stat-label">Complete</span></div>
+                            <div class="progress-stat success"><span class="stat-value" id="statDaysLeft">--</span><span class="stat-label">Days Left</span></div>
+                            <div><span class="pace-indicator" id="paceIndicator">Set start date</span></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;min-width:160px;">
+                        <label style="font-size:0.7rem;font-weight:600;color:var(--text-secondary);">5-MONTH START:</label>
+                        <input type="date" id="startDateInput" style="padding:8px 12px;border:2px solid var(--border);border-radius:20px;font-family:var(--font);font-size:0.85rem;outline:none;">
+                        <div class="countdown-timer" id="countdownTimer" style="display:none;">
+                            ⏳ <span id="countdownDisplay">-- days left</span>
+                        </div>
+                        <button onclick="resetAllData()" style="padding:8px 14px;background:#fff;border:2px solid var(--danger);color:var(--danger);border-radius:20px;cursor:pointer;font-weight:600;font-size:0.75rem;font-family:var(--font);">🔄 Reset All</button>
+                    </div>
+                </section>
+
+                <section class="calendar-section">
+                    <div class="calendar-nav">
+                        <button onclick="navigateMonth(-1)" id="btnPrev">← Prev</button>
+                        <span class="month-label" id="monthLabel">May 2026</span>
+                        <button onclick="navigateMonth(1)" id="btnNext">Next →</button>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                </section>
+
+                <section class="day-detail-panel" id="dayDetailPanel">
+                    <div class="day-detail-header">
+                        <h3 id="dayDetailTitle">📅 Select a day</h3>
+                        <button class="btn-close" onclick="closeDayDetail()">✕</button>
+                    </div>
+                    <div id="dayDetailContent"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="questionModal">
+        <div class="modal-box">
+            <h4>📝 How many questions from <span id="modalTopicName"></span>?</h4>
+            <input type="number" class="question-input" id="modalQuestionInput" min="0" value="10">
+            <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+                <button onclick="closeQuestionModal()" style="background:#e0e4ea;border:none;padding:8px 16px;border-radius:20px;cursor:pointer;">Cancel</button>
+                <button onclick="confirmQuestionCount()" style="background:var(--primary);color:#fff;border:none;padding:8px 16px;border-radius:20px;cursor:pointer;">Add to Day</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="resourceModal">
+        <div class="modal-box">
+            <h4 id="resourceModalTitle">📘 Topic Resources</h4>
+            <div id="resourceCheckboxes"></div>
+            <label style="display:block;margin-top:8px;font-weight:600;font-size:0.8rem;">📝 Topic Notes:</label>
+            <textarea id="resourceNotes" class="notes-textarea" style="min-height:60px;"></textarea>
+            <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+                <button onclick="closeResourceModal()" style="background:var(--primary);color:#fff;border:none;padding:8px 16px;border-radius:20px;cursor:pointer;">Save</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="reminderModal">
+        <div class="modal-box">
+            <h4 id="reminderTitle">⏰ Reminder</h4>
+            <div id="reminderContent"></div>
+            <button onclick="closeReminderModal()" style="margin-top:12px;background:var(--primary);color:#fff;border:none;padding:8px 16px;border-radius:20px;cursor:pointer;">Got it!</button>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ===================== TOPIC DATA =====================
+        const topicData = [
+            { id:'anatomy', category:'Subjects', name:'Anatomy', qcount:308 },
+            { id:'behavioral', category:'Subjects', name:'Behavioral Science', qcount:253 },
+            { id:'histology', category:'Subjects', name:'Histology', qcount:29 },
+            { id:'physiology', category:'Subjects', name:'Physiology', qcount:268 },
+            { id:'pharmacology', category:'Subjects', name:'Pharmacology', qcount:546 },
+            { id:'embryology', category:'Subjects', name:'Embryology', qcount:74 },
+            { id:'genetics_subj', category:'Subjects', name:'Genetics', qcount:106 },
+            { id:'biostatistics_subj', category:'Subjects', name:'Biostatistics', qcount:121 },
+            { id:'immunology_subj', category:'Subjects', name:'Immunology', qcount:131 },
+            { id:'microbiology_subj', category:'Subjects', name:'Microbiology', qcount:347 },
+            { id:'pathology_subj', category:'Subjects', name:'Pathology', qcount:830 },
+            { id:'pathophysiology', category:'Subjects', name:'Pathophysiology', qcount:476 },
+            { id:'biochemistry_subj', category:'Subjects', name:'Biochemistry', qcount:156 },
+            { id:'ai_anaphylaxis', category:'Allergy & Immunology', name:'Anaphylaxis & Allergic Reactions', qcount:19 },
+            { id:'ai_misc', category:'Allergy & Immunology', name:'Miscellaneous (Allergy)', qcount:21 },
+            { id:'ai_autoimmune', category:'Allergy & Immunology', name:'Autoimmune Diseases', qcount:13 },
+            { id:'ai_transplant', category:'Allergy & Immunology', name:'Transplant Medicine', qcount:7 },
+            { id:'ai_deficiencies', category:'Allergy & Immunology', name:'Immune Deficiencies', qcount:23 },
+            { id:'ai_principles', category:'Allergy & Immunology', name:'Principles of Immunology', qcount:25 },
+            { id:'derm_infections', category:'Dermatology', name:'Skin & Soft Tissue Infections', qcount:19 },
+            { id:'derm_tumors', category:'Dermatology', name:'Skin Tumors & Tumor-like Lesions', qcount:32 },
+            { id:'derm_normal', category:'Dermatology', name:'Normal Structure & Function of Skin', qcount:6 },
+            { id:'derm_inflammatory', category:'Dermatology', name:'Inflammatory Dermatoses & Bullous Diseases', qcount:28 },
+            { id:'derm_appendages', category:'Dermatology', name:'Disorders of Epidermal Appendages', qcount:11 },
+            { id:'derm_misc', category:'Dermatology', name:'Miscellaneous (Dermatology)', qcount:4 },
+            { id:'cv_congenital', category:'Cardiovascular', name:'Congenital Heart Disease', qcount:32 },
+            { id:'cv_aortic', category:'Cardiovascular', name:'Aortic & Peripheral Artery Diseases', qcount:38 },
+            { id:'cv_coronary', category:'Cardiovascular', name:'Coronary Heart Disease', qcount:47 },
+            { id:'cv_valvular', category:'Cardiovascular', name:'Valvular Heart Diseases', qcount:47 },
+            { id:'cv_myopericardial', category:'Cardiovascular', name:'Myopericardial Diseases', qcount:52 },
+            { id:'cv_arrhythmias', category:'Cardiovascular', name:'Cardiac Arrhythmias', qcount:50 },
+            { id:'cv_drugs', category:'Cardiovascular', name:'Cardiovascular Drugs', qcount:16 },
+            { id:'cv_misc', category:'Cardiovascular', name:'Miscellaneous (Cardiovascular)', qcount:9 },
+            { id:'cv_hypertension', category:'Cardiovascular', name:'Hypertension', qcount:24 },
+            { id:'cv_heartfailure', category:'Cardiovascular', name:'Heart Failure & Shock', qcount:44 },
+            { id:'cv_normal', category:'Cardiovascular', name:'Normal CV Structure & Function', qcount:55 },
+            { id:'pulm_infections', category:'Pulmonary & Critical Care', name:'Pulmonary Infections', qcount:62 },
+            { id:'pulm_obstructive', category:'Pulmonary & Critical Care', name:'Obstructive Lung Disease', qcount:48 },
+            { id:'pulm_vascular', category:'Pulmonary & Critical Care', name:'Pulmonary Vascular Disease', qcount:23 },
+            { id:'pulm_misc', category:'Pulmonary & Critical Care', name:'Miscellaneous (Pulmonary)', qcount:21 },
+            { id:'pulm_normal', category:'Pulmonary & Critical Care', name:'Normal Pulmonary Structure & Function', qcount:25 },
+            { id:'pulm_critical', category:'Pulmonary & Critical Care', name:'Critical Care Medicine', qcount:40 },
+            { id:'pulm_lungcancer', category:'Pulmonary & Critical Care', name:'Lung Cancer', qcount:10 },
+            { id:'pulm_ild', category:'Pulmonary & Critical Care', name:'Interstitial Lung Disease', qcount:26 },
+            { id:'pulm_congenital', category:'Pulmonary & Critical Care', name:'Congenital & Developmental Anomalies', qcount:9 },
+            { id:'pulm_sleep', category:'Pulmonary & Critical Care', name:'Sleep Disorders (Pulmonary)', qcount:1 },
+            { id:'gi_biliary', category:'Gastrointestinal & Nutrition', name:'Biliary Tract Disorders', qcount:17 },
+            { id:'gi_tumors', category:'Gastrointestinal & Nutrition', name:'Tumors of the GI Tract', qcount:27 },
+            { id:'gi_nutrition', category:'Gastrointestinal & Nutrition', name:'Disorders of Nutrition', qcount:19 },
+            { id:'gi_intestinal', category:'Gastrointestinal & Nutrition', name:'Intestinal & Colorectal Disorders', qcount:66 },
+            { id:'gi_congenital', category:'Gastrointestinal & Nutrition', name:'Congenital & Developmental Anomalies', qcount:21 },
+            { id:'gi_normal', category:'Gastrointestinal & Nutrition', name:'Normal Structure & Function of GI Tract', qcount:22 },
+            { id:'gi_esophageal', category:'Gastrointestinal & Nutrition', name:'Gastroesophageal Disorders', qcount:45 },
+            { id:'gi_misc', category:'Gastrointestinal & Nutrition', name:'Miscellaneous (GI)', qcount:14 },
+            { id:'gi_pancreatic', category:'Gastrointestinal & Nutrition', name:'Pancreatic Disorders', qcount:17 },
+            { id:'heme_hemostasis', category:'Hematology & Oncology', name:'Hemostasis & Thrombosis', qcount:36 },
+            { id:'heme_wbc', category:'Hematology & Oncology', name:'White Blood Cell Disorders', qcount:48 },
+            { id:'heme_platelet', category:'Hematology & Oncology', name:'Platelet Disorders', qcount:15 },
+            { id:'heme_rbc', category:'Hematology & Oncology', name:'Red Blood Cell Disorders', qcount:85 },
+            { id:'heme_misc', category:'Hematology & Oncology', name:'Miscellaneous (Hematology)', qcount:8 },
+            { id:'heme_normal', category:'Hematology & Oncology', name:'Normal Hematologic Structure & Function', qcount:10 },
+            { id:'heme_oncology', category:'Hematology & Oncology', name:'Principles of Oncology', qcount:22 },
+            { id:'heme_transfusion', category:'Hematology & Oncology', name:'Transfusion Medicine', qcount:4 },
+            { id:'heme_plasma', category:'Hematology & Oncology', name:'Plasma Cell Disorders', qcount:2 },
+            { id:'renal_glomerular', category:'Renal & Urinary', name:'Glomerular Diseases', qcount:39 },
+            { id:'renal_congenital', category:'Renal & Urinary', name:'Congenital & Developmental Anomalies', qcount:21 },
+            { id:'renal_cystic', category:'Renal & Urinary', name:'Cystic Kidney Diseases', qcount:3 },
+            { id:'renal_neoplasms', category:'Renal & Urinary', name:'Neoplasms of Kidneys & Urinary Tract', qcount:12 },
+            { id:'renal_di', category:'Renal & Urinary', name:'Diabetes Insipidus', qcount:8 },
+            { id:'renal_ckd', category:'Renal & Urinary', name:'Chronic Kidney Disease', qcount:14 },
+            { id:'renal_bone', category:'Renal & Urinary', name:'Bone Metabolism', qcount:8 },
+            { id:'renal_fluid', category:'Renal & Urinary', name:'Fluid, Electrolytes & Acid-Base', qcount:38 },
+            { id:'renal_misc', category:'Renal & Urinary', name:'Miscellaneous (Renal)', qcount:14 },
+            { id:'renal_normal', category:'Renal & Urinary', name:'Normal Renal Structure & Function', qcount:24 },
+            { id:'renal_aki', category:'Renal & Urinary', name:'Acute Kidney Injury', qcount:22 },
+            { id:'renal_incontinence', category:'Renal & Urinary', name:'Urinary Incontinence', qcount:5 },
+            { id:'neuro_cvd', category:'Nervous System', name:'Cerebrovascular Disease', qcount:62 },
+            { id:'neuro_hydrocephalus', category:'Nervous System', name:'Hydrocephalus', qcount:5 },
+            { id:'neuro_degenerative', category:'Nervous System', name:'Neurodegenerative Disorders & Dementias', qcount:34 },
+            { id:'neuro_spinal', category:'Nervous System', name:'Spinal Cord Disorders', qcount:14 },
+            { id:'neuro_peripheral', category:'Nervous System', name:'Disorders of Peripheral Nerves & Muscles', qcount:69 },
+            { id:'neuro_cns_infections', category:'Nervous System', name:'CNS Infections', qcount:30 },
+            { id:'neuro_seizures', category:'Nervous System', name:'Seizures & Epilepsy', qcount:19 },
+            { id:'neuro_congenital', category:'Nervous System', name:'Congenital & Developmental Anomalies', qcount:34 },
+            { id:'neuro_tbi', category:'Nervous System', name:'Traumatic Brain Injuries', qcount:8 },
+            { id:'neuro_sleep', category:'Nervous System', name:'Sleep Disorders (Neuro)', qcount:8 },
+            { id:'neuro_headache', category:'Nervous System', name:'Headache', qcount:12 },
+            { id:'neuro_normal', category:'Nervous System', name:'Normal Nervous System Structure & Function', qcount:48 },
+            { id:'neuro_tumors', category:'Nervous System', name:'Tumors of the Nervous System', qcount:17 },
+            { id:'neuro_anesthesia', category:'Nervous System', name:'Anesthesia', qcount:12 },
+            { id:'neuro_demyelinating', category:'Nervous System', name:'Demyelinating Diseases', qcount:9 },
+            { id:'rheum_arthritis', category:'Rheumatology/Orthopedics', name:'Arthritis & Spondyloarthritis', qcount:38 },
+            { id:'rheum_autoimmune', category:'Rheumatology/Orthopedics', name:'Autoimmune Disorders & Vasculitides', qcount:25 },
+            { id:'rheum_misc', category:'Rheumatology/Orthopedics', name:'Miscellaneous (Rheum)', qcount:5 },
+            { id:'rheum_injuries', category:'Rheumatology/Orthopedics', name:'Bone/Joint Injuries & Infections', qcount:34 },
+            { id:'rheum_spinal', category:'Rheumatology/Orthopedics', name:'Spinal Disorders & Back Pain', qcount:4 },
+            { id:'rheum_metabolic', category:'Rheumatology/Orthopedics', name:'Metabolic Bone Disorders', qcount:14 },
+            { id:'rheum_congenital', category:'Rheumatology/Orthopedics', name:'Congenital & Developmental Anomalies', qcount:9 },
+            { id:'rheum_normal', category:'Rheumatology/Orthopedics', name:'Normal Structure & Function of Musculoskeletal System', qcount:31 },
+            { id:'rheum_bonetumors', category:'Rheumatology/Orthopedics', name:'Bone Tumors & Tumor-like Lesions', qcount:5 },
+            { id:'rheum_scfe', category:'Rheumatology/Orthopedics', name:'Slipped Capital Femoral Epiphysis', qcount:1 },
+            { id:'id_viral', category:'Infectious Diseases', name:'Viral Infections', qcount:43 },
+            { id:'id_tb', category:'Infectious Diseases', name:'Tuberculosis', qcount:0 },
+            { id:'id_hiv', category:'Infectious Diseases', name:'HIV & Sexually Transmitted Infections', qcount:42 },
+            { id:'id_parasitic', category:'Infectious Diseases', name:'Parasitic & Helminthic Infections', qcount:26 },
+            { id:'id_fungal', category:'Infectious Diseases', name:'Fungal Infections', qcount:12 },
+            { id:'id_bacterial', category:'Infectious Diseases', name:'Bacterial Infections', qcount:111 },
+            { id:'id_antimicrobial', category:'Infectious Diseases', name:'Antimicrobial Drugs', qcount:23 },
+            { id:'id_control', category:'Infectious Diseases', name:'Infection Control', qcount:6 },
+            { id:'id_misc', category:'Infectious Diseases', name:'Miscellaneous (ID)', qcount:7 },
+            { id:'endo_obesity', category:'Endocrine & Diabetes', name:'Obesity & Dyslipidemia', qcount:13 },
+            { id:'endo_hypothalamus', category:'Endocrine & Diabetes', name:'Hypothalamus & Pituitary Disorders', qcount:13 },
+            { id:'endo_reproductive', category:'Endocrine & Diabetes', name:'Reproductive Endocrinology', qcount:21 },
+            { id:'endo_tumors', category:'Endocrine & Diabetes', name:'Endocrine Tumors', qcount:26 },
+            { id:'endo_congenital', category:'Endocrine & Diabetes', name:'Congenital & Developmental Anomalies', qcount:19 },
+            { id:'endo_misc', category:'Endocrine & Diabetes', name:'Miscellaneous (Endocrine)', qcount:10 },
+            { id:'endo_diabetes', category:'Endocrine & Diabetes', name:'Diabetes Mellitus', qcount:49 },
+            { id:'endo_thyroid', category:'Endocrine & Diabetes', name:'Thyroid Disorders', qcount:34 },
+            { id:'endo_normal', category:'Endocrine & Diabetes', name:'Normal Endocrine Structure & Function', qcount:3 },
+            { id:'fem_infections', category:'Female Reproductive', name:'Genitourinary Tract Infections', qcount:14 },
+            { id:'fem_tumors', category:'Female Reproductive', name:'Genital Tract Tumors', qcount:26 },
+            { id:'fem_normal', category:'Female Reproductive', name:'Normal Female Reproductive Structure', qcount:11 },
+            { id:'fem_congenital', category:'Female Reproductive', name:'Congenital & Developmental Anomalies', qcount:10 },
+            { id:'fem_menstrual', category:'Female Reproductive', name:'Menstrual Disorders & Contraception', qcount:4 },
+            { id:'fem_breast', category:'Female Reproductive', name:'Breast Disorders', qcount:7 },
+            { id:'fem_misc', category:'Female Reproductive', name:'Miscellaneous (Female Repro)', qcount:8 },
+            { id:'male_normal', category:'Male Reproductive', name:'Normal Male Reproductive Structure', qcount:4 },
+            { id:'male_disorders', category:'Male Reproductive', name:'Male Reproductive Disorders', qcount:47 },
+            { id:'preg_disorders', category:'Pregnancy & Childbirth', name:'Disorders of Pregnancy & Childbirth', qcount:44 },
+            { id:'preg_normal', category:'Pregnancy & Childbirth', name:'Normal Pregnancy & Childbirth', qcount:15 },
+            { id:'biostat_probability', category:'Biostatistics & Epidemiology', name:'Probability & Principles of Testing', qcount:23 },
+            { id:'biostat_study', category:'Biostatistics & Epidemiology', name:'Study Design & Interpretation', qcount:54 },
+            { id:'biostat_epidemiology', category:'Biostatistics & Epidemiology', name:'Epidemiology & Population Health', qcount:31 },
+            { id:'biostat_measures', category:'Biostatistics & Epidemiology', name:'Measures & Distribution of Data', qcount:11 },
+            { id:'biostat_misc', category:'Biostatistics & Epidemiology', name:'Miscellaneous (Biostat)', qcount:1 },
+            { id:'ent_all', category:'ENT', name:'Ear, Nose & Throat Disorders', qcount:40 },
+            { id:'psych_psychotic', category:'Psychiatry & Behavioral', name:'Psychotic Disorders', qcount:26 },
+            { id:'psych_anxiety', category:'Psychiatry & Behavioral', name:'Anxiety & Trauma-Related Disorders', qcount:25 },
+            { id:'psych_substance', category:'Psychiatry & Behavioral', name:'Substance Use Disorders', qcount:25 },
+            { id:'psych_misc', category:'Psychiatry & Behavioral', name:'Miscellaneous (Psychiatry)', qcount:18 },
+            { id:'psych_normal', category:'Psychiatry & Behavioral', name:'Normal Behavior & Development', qcount:18 },
+            { id:'psych_eating', category:'Psychiatry & Behavioral', name:'Eating Disorders', qcount:8 },
+            { id:'psych_personality', category:'Psychiatry & Behavioral', name:'Personality Disorders', qcount:7 },
+            { id:'psych_neurodev', category:'Psychiatry & Behavioral', name:'Neurodevelopmental Disorders', qcount:17 },
+            { id:'psych_somatoform', category:'Psychiatry & Behavioral', name:'Somatoform Disorders', qcount:2 },
+            { id:'tox_mercury', category:'Poisoning & Environmental', name:'Mercury Toxicity', qcount:0 },
+            { id:'tox_toxicology', category:'Poisoning & Environmental', name:'Toxicology', qcount:25 },
+            { id:'tox_environmental', category:'Poisoning & Environmental', name:'Environmental Exposure', qcount:8 },
+            { id:'ophth_normal', category:'Ophthalmology', name:'Normal Eye Structure & Function', qcount:3 },
+            { id:'ophth_disorders', category:'Ophthalmology', name:'Disorders of the Eye', qcount:27 },
+            { id:'soc_safety', category:'Social Sciences', name:'Patient Safety', qcount:10 },
+            { id:'soc_misc', category:'Social Sciences', name:'Miscellaneous (Social Sciences)', qcount:3 },
+            { id:'soc_communication', category:'Social Sciences', name:'Communication & Interpersonal Skills', qcount:62 },
+            { id:'soc_ethics', category:'Social Sciences', name:'Medical Ethics & Jurisprudence', qcount:20 },
+            { id:'soc_system', category:'Social Sciences', name:'System-Based Practice & Quality Improvement', qcount:5 },
+            { id:'misc_multisystem', category:'Miscellaneous', name:'Multisystem Disorders', qcount:22 },
+            { id:'biochem_cell', category:'Biochemistry (General)', name:'Cell & Molecular Biology', qcount:17 },
+            { id:'biochem_amino', category:'Biochemistry (General)', name:'Amino Acids, Proteins & Enzymes', qcount:20 },
+            { id:'biochem_bioenergetics', category:'Biochemistry (General)', name:'Bioenergetics & Carbohydrate Metabolism', qcount:21 },
+            { id:'biochem_lipid', category:'Biochemistry (General)', name:'Lipid Metabolism', qcount:3 },
+            { id:'biochem_misc', category:'Biochemistry (General)', name:'Miscellaneous (Biochemistry)', qcount:4 },
+            { id:'genetics_clinical', category:'Genetics (General)', name:'Clinical Genetics', qcount:20 },
+            { id:'genetics_dna', category:'Genetics (General)', name:'DNA Structure, Replication & Repair', qcount:19 },
+            { id:'genetics_rna', category:'Genetics (General)', name:'RNA Structure, Synthesis & Processing', qcount:13 },
+            { id:'genetics_misc', category:'Genetics (General)', name:'Miscellaneous (Genetics)', qcount:2 },
+            { id:'genetics_expression', category:'Genetics (General)', name:'Gene Expression & Regulation', qcount:7 },
+            { id:'genetics_protein', category:'Genetics (General)', name:'Protein Synthesis', qcount:1 },
+            { id:'micro_virology', category:'Microbiology (General)', name:'Virology', qcount:10 },
+            { id:'micro_mycology', category:'Microbiology (General)', name:'Mycology', qcount:2 },
+            { id:'micro_bacteriology', category:'Microbiology (General)', name:'Bacteriology', qcount:15 },
+            { id:'micro_misc', category:'Microbiology (General)', name:'Miscellaneous (Microbiology)', qcount:2 },
+            { id:'micro_parasitology', category:'Microbiology (General)', name:'Parasitology', qcount:1 },
+            { id:'path_cellular', category:'Pathology (General)', name:'Cellular Pathology', qcount:6 },
+            { id:'path_neoplasia', category:'Pathology (General)', name:'Neoplasia', qcount:31 },
+            { id:'path_inflammation', category:'Pathology (General)', name:'Inflammation & Repair', qcount:2 },
+            { id:'pharm_pk', category:'Pharmacology (General)', name:'Pharmacokinetics', qcount:14 },
+            { id:'pharm_pd', category:'Pharmacology (General)', name:'Drug Receptors & Pharmacodynamics', qcount:5 },
+            { id:'pharm_misc', category:'Pharmacology (General)', name:'Miscellaneous (Pharmacology)', qcount:8 },
+        ];
+
+        // ===================== STATE =====================
+        const TOTAL_QUESTIONS = 3645;
+        let appData = {
+            startDate: null,
+            days: {},            // { "YYYY-MM-DD": { topics: [ {topicId, solved}, ... ], notes: "" } }
+            topicMeta: {},       // { topicId: { youtube, anki, FA, bnb, notes } }
+            lastDailyReminder: null,
+            nextWeeklyReminder: "2026-05-11"
+        };
+
+        function saveData() { localStorage.setItem('usmle_tracker_v2', JSON.stringify(appData)); }
+        function loadData() {
+            const raw = localStorage.getItem('usmle_tracker_v2');
+            if (raw) {
+                try {
+                    appData = JSON.parse(raw);
+                    if (!appData.days) appData.days = {};
+                    if (!appData.topicMeta) appData.topicMeta = {};
+                    if (!appData.startDate) appData.startDate = null;
+                    if (!appData.nextWeeklyReminder) appData.nextWeeklyReminder = "2026-05-11";
+                } catch (e) { resetDataStructure(); }
+            } else resetDataStructure();
+            document.getElementById('startDateInput').value = appData.startDate || '';
+        }
+        function resetDataStructure() {
+            appData = { startDate: null, days: {}, topicMeta: {}, lastDailyReminder: null, nextWeeklyReminder: "2026-05-11" };
+        }
+        function resetAllData() {
+            if (confirm('⚠️ Reset ALL progress?')) { resetDataStructure(); saveData(); document.getElementById('startDateInput').value = ''; selectedDay=null; closeDayDetail(); renderAll(); showToast('Data cleared','warning'); }
+        }
+
+        function formatDate(y,m,d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+        function getTodayISO() { const t=new Date(); return formatDate(t.getFullYear(), t.getMonth(), t.getDate()); }
+        function getTopicById(id) { return topicData.find(t=>t.id===id); }
+
+        // Sum of solved questions for a topic across all days
+        function getSolvedTotal(topicId) {
+            let sum = 0;
+            for (const day of Object.values(appData.days)) {
+                day.topics.forEach(entry => { if (entry.topicId === topicId) sum += entry.solved; });
+            }
+            return sum;
+        }
+
+        // Remaining questions for a topic
+        function getRemaining(topicId) {
+            const topic = getTopicById(topicId);
+            if (!topic) return 0;
+            return Math.max(0, topic.qcount - getSolvedTotal(topicId));
+        }
+
+        function getTotalQuestionsDone() {
+            let total = 0;
+            for (const day of Object.values(appData.days)) {
+                day.topics.forEach(entry => total += entry.solved);
+            }
+            return total;
+        }
+
+        function getDaysRemaining() {
+            if (!appData.startDate) return null;
+            const start = new Date(appData.startDate+'T00:00:00');
+            const end = new Date(start); end.setMonth(end.getMonth()+5);
+            const today = new Date(); today.setHours(0,0,0,0);
+            return Math.max(0, Math.ceil((end-today)/86400000));
+        }
+
+        function getExpectedPerDay() {
+            if (!appData.startDate) return 24;
+            const start = new Date(appData.startDate+'T00:00:00');
+            const end = new Date(start); end.setMonth(end.getMonth()+5);
+            return Math.round(TOTAL_QUESTIONS / Math.ceil((end-start)/86400000));
+        }
+
+        function getExpectedByNow() {
+            if (!appData.startDate) return 0;
+            const start = new Date(appData.startDate+'T00:00:00');
+            const today = new Date(); today.setHours(0,0,0,0);
+            const days = Math.max(0, Math.ceil((today-start)/86400000));
+            return Math.round(days * getExpectedPerDay());
+        }
+
+        // ===================== RENDERING =====================
+        let currentMonth = new Date().getMonth(), currentYear = new Date().getFullYear();
+        let selectedDay = null;
+        let pendingDrop = { dateStr: null, topicId: null };
+
+        function renderSidebar(filter='') {
+            const container = document.getElementById('topicList');
+            const cats = {};
+            topicData.forEach(t => { if(!cats[t.category]) cats[t.category]=[]; cats[t.category].push(t); });
+            const f = filter.toLowerCase().trim();
+            let html = '';
+            for (const [cat, topics] of Object.entries(cats)) {
+                const filtered = f ? topics.filter(t=>t.name.toLowerCase().includes(f) || cat.toLowerCase().includes(f)) : topics;
+                if (!filtered.length && f) continue;
+                const totalQs = topics.reduce((s,t)=>s+t.qcount,0);
+                html += `<div class="category-group ${f?'':'open'}"><div class="category-header" onclick="toggleCategory(this)"><span><span class="arrow">▶</span> ${cat}</span><span class="category-count">${totalQs} Qs</span></div><div class="category-items">`;
+                filtered.forEach(t => {
+                    const remaining = getRemaining(t.id);
+                    const completed = remaining <= 0;
+                    const meta = appData.topicMeta[t.id] || {};
+                    const yt = meta.youtube ? 'active' : '';
+                    const ak = meta.anki ? 'active' : '';
+                    const fa = meta.FA ? 'active' : '';
+                    const bn = meta.bnb ? 'active' : '';
+                    html += `<div class="topic-item ${completed ? 'completed' : ''}" draggable="true" data-topic-id="${t.id}">
+                <span class="drag-handle">⋮⋮</span><span class="topic-name">${t.name}</span>
+                <span class="topic-qcount">${remaining}</span><span class="orig-qcount">/ ${t.qcount}</span>
+                <span class="topic-resource-icons">
+                  <span class="resource-icon ${yt}" data-resource="youtube" data-topic="${t.id}" onclick="event.stopPropagation();toggleResource('${t.id}','youtube')">▶</span>
+                  <span class="resource-icon ${ak}" data-resource="anki" data-topic="${t.id}" onclick="event.stopPropagation();toggleResource('${t.id}','anki')">🃏</span>
+                  <span class="resource-icon ${fa}" data-resource="FA" data-topic="${t.id}" onclick="event.stopPropagation();toggleResource('${t.id}','FA')">📖</span>
+                  <span class="resource-icon ${bn}" data-resource="bnb" data-topic="${t.id}" onclick="event.stopPropagation();toggleResource('${t.id}','bnb')">🎬</span>
+                  <span class="resource-icon notes-icon" onclick="event.stopPropagation();openResourceModal('${t.id}')">📝</span>
+                </span></div>`;
+                });
+                html += `</div></div>`;
+            }
+            container.innerHTML = html || '<div style="text-align:center;padding:30px;">No topics found.</div>';
+            setupDragEvents();
+        }
+
+        function toggleResource(topicId, resource) {
+            if (!appData.topicMeta[topicId]) appData.topicMeta[topicId] = {};
+            appData.topicMeta[topicId][resource] = !appData.topicMeta[topicId][resource];
+            saveData();
+            renderSidebar(document.getElementById('searchInput').value);
+        }
+
+        function openResourceModal(topicId) {
+            const topic = getTopicById(topicId);
+            if (!topic) return;
+            document.getElementById('resourceModalTitle').textContent = `📘 ${topic.name}`;
+            const meta = appData.topicMeta[topicId] || {};
+            document.getElementById('resourceCheckboxes').innerHTML = `
+            <label><input type="checkbox" id="resYoutube" ${meta.youtube?'checked':''}> YouTube content</label><br>
+            <label><input type="checkbox" id="resAnki" ${meta.anki?'checked':''}> Anki content</label><br>
+            <label><input type="checkbox" id="resFA" ${meta.FA?'checked':''}> Finished FA content</label><br>
+            <label><input type="checkbox" id="resBnb" ${meta.bnb?'checked':''}> Watched BnB videos</label>
+          `;
+            document.getElementById('resourceNotes').value = meta.notes || '';
+            document.getElementById('resourceModal').classList.add('active');
+            document.getElementById('resourceModal').dataset.topicId = topicId;
+        }
+
+        function closeResourceModal(save=true) {
+            const modal = document.getElementById('resourceModal');
+            const topicId = modal.dataset.topicId;
+            if (save && topicId) {
+                if (!appData.topicMeta[topicId]) appData.topicMeta[topicId] = {};
+                appData.topicMeta[topicId].youtube = document.getElementById('resYoutube').checked;
+                appData.topicMeta[topicId].anki = document.getElementById('resAnki').checked;
+                appData.topicMeta[topicId].FA = document.getElementById('resFA').checked;
+                appData.topicMeta[topicId].bnb = document.getElementById('resBnb').checked;
+                appData.topicMeta[topicId].notes = document.getElementById('resourceNotes').value;
+                saveData();
+                renderSidebar(document.getElementById('searchInput').value);
+            }
+            modal.classList.remove('active');
+        }
+
+        function openQuestionModal(dateStr, topicId) {
+            const topic = getTopicById(topicId);
+            const remaining = getRemaining(topicId);
+            document.getElementById('modalTopicName').textContent = topic ? topic.name : topicId;
+            // Default to remaining questions (or 0 if all done)
+            document.getElementById('modalQuestionInput').value = remaining > 0 ? remaining : 0;
+            document.getElementById('questionModal').classList.add('active');
+            pendingDrop = { dateStr, topicId };
+        }
+
+        function closeQuestionModal() { document.getElementById('questionModal').classList.remove('active'); }
+
+        function confirmQuestionCount() {
+            const qty = Math.max(0, parseInt(document.getElementById('modalQuestionInput').value) || 0);
+            const { dateStr, topicId } = pendingDrop;
+            if (!dateStr || !topicId) return;
+            if (!appData.days[dateStr]) appData.days[dateStr] = { topics: [], notes: '' };
+            const existing = appData.days[dateStr].topics.find(e=>e.topicId===topicId);
+            if (existing) existing.solved = qty;
+            else appData.days[dateStr].topics.push({ topicId, solved: qty });
+            saveData();
+            renderAll();
+            showToast(`✅ Added ${qty} Qs of "${getTopicById(topicId)?.name}"`, 'success');
+            closeQuestionModal();
+        }
+
+        function handleDrop(dateStr, topicId) {
+            openQuestionModal(dateStr, topicId);
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            document.getElementById('monthLabel').textContent = `${months[currentMonth]} ${currentYear}`;
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+            const daysInPrev = new Date(currentYear, currentMonth, 0).getDate();
+            const todayISO = getTodayISO();
+            let html = '';
+            ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>html+=`<div class="calendar-day-header">${d}</div>`);
+            for (let i=firstDay-1; i>=0; i--) {
+                const d=daysInPrev-i; const m=currentMonth===0?11:currentMonth-1; const y=currentMonth===0?currentYear-1:currentYear;
+                html+=`<div class="calendar-cell other-month">${d}</div>`;
+            }
+            for (let d=1; d<=daysInMonth; d++) {
+                const dateStr = formatDate(currentYear, currentMonth, d);
+                const dayData = appData.days[dateStr];
+                const topics = dayData?.topics || [];
+                const totalQs = topics.reduce((sum, e) => sum + e.solved, 0);
+                let cls = 'calendar-cell';
+                if (dateStr===todayISO) cls += ' today';
+                if (dateStr===selectedDay) cls += ' selected';
+                if (topics.length > 0) cls += ' has-data';
+                if (appData.startDate) {
+                    const s=new Date(appData.startDate+'T00:00:00');
+                    const e=new Date(s); e.setMonth(e.getMonth()+5);
+                    const cd=new Date(dateStr+'T00:00:00');
+                    if(cd>=s&&cd<=e) cls+=' highlight-range';
+                }
+                let dotsHtml = '';
+                if (topics.length) {
+                    dotsHtml = '<div class="day-dots">';
+                    for (let i=0; i<Math.min(topics.length,5); i++) dotsHtml+='<span></span>';
+                    if (topics.length>5) dotsHtml+=`<span style="font-size:0.5rem;">+${topics.length-5}</span>`;
+                    dotsHtml+='</div>';
+                }
+                const qsHtml = totalQs > 0 ? `<div class="day-solved-count">${totalQs} Qs</div>` : '';
+                html+=`<div class="${cls}" data-date="${dateStr}" onclick="selectDay('${dateStr}')">
+                <span class="day-number">${d}</span>
+                <div class="day-info">${dotsHtml}${qsHtml}</div>
+              </div>`;
+            }
+            const totalCells = firstDay+daysInMonth, rem = totalCells%7===0?0:7-(totalCells%7);
+            for (let d=1; d<=rem; d++) {
+                const m=currentMonth===11?0:currentMonth+1; const y=currentMonth===11?currentYear+1:currentYear;
+                html+=`<div class="calendar-cell other-month">${d}</div>`;
+            }
+            grid.innerHTML = html;
+            setupDropTargets();
+        }
+
+        function setupDropTargets() {
+            document.querySelectorAll('.calendar-cell:not(.other-month)').forEach(cell=>{
+                cell.addEventListener('dragover', e=>{ e.preventDefault(); cell.classList.add('drop-target'); });
+                cell.addEventListener('dragleave', ()=> cell.classList.remove('drop-target'));
+                cell.addEventListener('drop', e=>{
+                    e.preventDefault();
+                    cell.classList.remove('drop-target');
+                    const dateStr = cell.dataset.date;
+                    const topicId = e.dataTransfer.getData('text/plain');
+                    if (dateStr && topicId) handleDrop(dateStr, topicId);
+                });
+            });
+        }
+
+        function selectDay(dateStr) { selectedDay=dateStr; renderCalendar(); renderDayDetail(dateStr); }
+        function closeDayDetail() { selectedDay=null; document.getElementById('dayDetailPanel').classList.remove('active'); renderCalendar(); }
+
+        function renderDayDetail(dateStr) {
+            const panel = document.getElementById('dayDetailPanel');
+            panel.classList.add('active');
+            document.getElementById('dayDetailTitle').textContent = `📅 ${dateStr}`;
+            const day = appData.days[dateStr] || { topics:[], notes:'' };
+            let html = '';
+            if (!day.topics.length) html+='<div class="empty-day-message">🎯 Drag topics here</div>';
+            else {
+                html+='<ul class="day-topics-list">';
+                let total=0;
+                day.topics.forEach(entry=>{
+                    const topic = getTopicById(entry.topicId);
+                    const remaining = getRemaining(entry.topicId);
+                    total+=entry.solved;
+                    html+=`<li><span>📘 ${topic?.name||entry.topicId} <strong>(${entry.solved} Qs done, ${remaining} left of ${topic?.qcount||0})</strong></span><button class="remove-topic" onclick="removeTopicFromDay('${dateStr}','${entry.topicId}')">✕</button></li>`;
+                });
+                html+=`<li style="background:#e8eaf6;font-weight:700;">📊 Total: ${total} Qs</li></ul>`;
+            }
+            html+=`<label>📝 Notes:</label><textarea class="notes-textarea" id="notesTextarea">${day.notes}</textarea>
+                 <button class="btn-save-notes" onclick="saveNotes('${dateStr}')">💾 Save Notes</button>`;
+            document.getElementById('dayDetailContent').innerHTML = html;
+            panel.scrollIntoView({behavior:'smooth'});
+        }
+
+        function removeTopicFromDay(dateStr, topicId) {
+            if (appData.days[dateStr]) {
+                appData.days[dateStr].topics = appData.days[dateStr].topics.filter(e=>e.topicId!==topicId);
+                if (!appData.days[dateStr].topics.length && !appData.days[dateStr].notes) delete appData.days[dateStr];
+                saveData(); renderAll(); if(selectedDay===dateStr) renderDayDetail(dateStr);
+            }
+        }
+
+        function saveNotes(dateStr) {
+            const notes = document.getElementById('notesTextarea').value;
+            if (!appData.days[dateStr]) appData.days[dateStr] = { topics:[], notes:'' };
+            appData.days[dateStr].notes = notes;
+            if (!appData.days[dateStr].topics.length && !notes) delete appData.days[dateStr];
+            saveData(); renderAll(); showToast('Notes saved','success');
+        }
+
+        function renderProgress() {
+            const done = getTotalQuestionsDone();
+            const remaining = TOTAL_QUESTIONS - done;
+            const percent = Math.round((done/TOTAL_QUESTIONS)*100);
+            document.getElementById('statCompleted').textContent = done.toLocaleString();
+            document.getElementById('statRemaining').textContent = remaining.toLocaleString();
+            document.getElementById('statPercent').textContent = percent+'%';
+            const daysLeft = getDaysRemaining();
+            document.getElementById('statDaysLeft').textContent = daysLeft!==null ? daysLeft : '--';
+            const bar = document.getElementById('progressBar');
+            bar.style.width = Math.min(percent,100)+'%';
+            const pace = document.getElementById('paceIndicator');
+            bar.className = 'progress-bar-inner';
+            if (!appData.startDate) { pace.textContent='Set start date'; pace.className='pace-indicator'; }
+            else {
+                const diff = done - getExpectedByNow();
+                if (diff>=-50) { pace.textContent='✅ On Track'; pace.className='pace-indicator on-track'; bar.classList.add('on-track'); }
+                else if (diff>=-200) { pace.textContent='⚠️ Slightly Behind'; pace.className='pace-indicator behind'; bar.classList.add('behind'); }
+                else { pace.textContent='🔴 Behind Schedule'; pace.className='pace-indicator critical'; bar.classList.add('critical'); }
+            }
+            const timerDiv = document.getElementById('countdownTimer');
+            const display = document.getElementById('countdownDisplay');
+            if (appData.startDate) {
+                timerDiv.style.display = 'flex';
+                const end = new Date(appData.startDate+'T00:00:00'); end.setMonth(end.getMonth()+5);
+                const now = new Date();
+                const diffMs = end - now;
+                if (diffMs <= 0) display.textContent = 'Time is up!';
+                else {
+                    const d = Math.floor(diffMs/86400000);
+                    const h = Math.floor((diffMs%86400000)/3600000);
+                    const m = Math.floor((diffMs%3600000)/60000);
+                    display.textContent = `${d}d ${h}h ${m}m left`;
+                }
+            } else timerDiv.style.display = 'none';
+        }
+
+        function renderAll() { renderCalendar(); renderProgress(); if(selectedDay) renderDayDetail(selectedDay); updateCountdownEveryMinute(); }
+
+        function updateCountdownEveryMinute() {
+            if (appData.startDate) setTimeout(()=>{ renderProgress(); updateCountdownEveryMinute(); }, 60000);
+        }
+
+        function checkReminders() {
+            const today = getTodayISO();
+            if (appData.lastDailyReminder !== today) {
+                const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+                const yDate = formatDate(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate());
+                const prevTopics = (appData.days[yDate]?.topics || []).map(e=>getTopicById(e.topicId)?.name).filter(Boolean);
+                let msg = '<p>🗓️ Review your <strong>Anki</strong> and yesterday’s UW questions.</p>';
+                if (prevTopics.length) msg += `<p><strong>Yesterday’s topics:</strong> ${prevTopics.join(', ')}</p>`;
+                else msg += '<p>No topics logged yesterday.</p>';
+                showReminder('Daily Review Reminder', msg);
+                appData.lastDailyReminder = today;
+                saveData();
+            }
+            if (today >= appData.nextWeeklyReminder) {
+                const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+                const topicsThisWeek = new Set();
+                for (let d=new Date(weekAgo); d<=new Date(); d.setDate(d.getDate()+1)) {
+                    const ds = formatDate(d.getFullYear(), d.getMonth(), d.getDate());
+                    (appData.days[ds]?.topics||[]).forEach(e=>topicsThisWeek.add(e.topicId));
+                }
+                const topicNames = Array.from(topicsThisWeek).map(id=>getTopicById(id)?.name).filter(Boolean);
+                let msg = '<p>📖 Review the <strong>First Aid</strong> sections for this week’s topics.</p>';
+                if (topicNames.length) msg += `<p><strong>Topics:</strong> ${topicNames.join(', ')}</p>`;
+                else msg += '<p>No topics logged this week.</p>';
+                showReminder('Weekly FA Review', msg);
+                const next = new Date(appData.nextWeeklyReminder+'T00:00:00');
+                next.setDate(next.getDate()+7);
+                appData.nextWeeklyReminder = formatDate(next.getFullYear(), next.getMonth(), next.getDate());
+                saveData();
+            }
+        }
+
+        function showReminder(title, contentHtml) {
+            document.getElementById('reminderTitle').textContent = title;
+            document.getElementById('reminderContent').innerHTML = contentHtml;
+            document.getElementById('reminderModal').classList.add('active');
+        }
+        function closeReminderModal() { document.getElementById('reminderModal').classList.remove('active'); }
+
+        function toggleCategory(el) { el.parentElement.classList.toggle('open'); }
+
+        let draggedTopicId = null;
+        function setupDragEvents() {
+            document.querySelectorAll('.topic-item').forEach(item => {
+                item.addEventListener('dragstart', e => {
+                    draggedTopicId = item.dataset.topicId;
+                    e.dataTransfer.setData('text/plain', draggedTopicId);
+                    item.classList.add('dragging');
+                });
+                item.addEventListener('dragend', e => {
+                    item.classList.remove('dragging');
+                    draggedTopicId = null;
+                });
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', function() { renderSidebar(this.value); });
+        document.getElementById('startDateInput').addEventListener('change', function() {
+            appData.startDate = this.value || null;
+            saveData();
+            renderAll();
+        });
+
+        function navigateMonth(d) {
+            currentMonth += d;
+            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+            else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+            renderAll();
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('liveTime').textContent = now.toLocaleTimeString('en-US', { hour12:true, hour:'2-digit', minute:'2-digit', second:'2-digit' });
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+        }
+
+        function showToast(msg, type='info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeDayDetail(); closeQuestionModal(); closeResourceModal(); closeReminderModal(); }
+            if (e.ctrlKey && e.key === 'ArrowLeft') { e.preventDefault(); navigateMonth(-1); }
+            if (e.ctrlKey && e.key === 'ArrowRight') { e.preventDefault(); navigateMonth(1); }
+            if (e.ctrlKey && e.key === 't') { e.preventDefault(); selectDay(getTodayISO()); }
+        });
+
+        loadData();
+        updateClock();
+        setInterval(updateClock, 1000);
+        renderSidebar();
+        renderAll();
+        checkReminders();
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+        }
+    </script>
+</body>
+</html>
